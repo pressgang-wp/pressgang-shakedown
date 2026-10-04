@@ -68,7 +68,7 @@ test('a transport failure after route fulfilment cannot crash the runner by abor
   try {
     await protectContext(context, origin, blocked, 5000);
     await assert.doesNotReject(() => handleRoute({
-      request: () => ({ url: () => origin, method: () => 'GET', isNavigationRequest: () => true, headers: () => ({}) }),
+      request: () => ({ url: () => origin, method: () => 'GET', resourceType: () => 'document', isNavigationRequest: () => true, headers: () => ({}) }),
       fulfill: async () => { throw new Error('Target page, context or browser has been closed'); },
       abort: async () => { throw new Error('Route is already handled!'); },
     }));
@@ -76,6 +76,42 @@ test('a transport failure after route fulfilment cannot crash the runner by abor
     assert.match(blocked[0], /transport .*Target page, context or browser has been closed/);
   } finally {
     closeTransport?.();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('platform policy blocks adapter-supplied endpoints, encoded paths, query routing and redirects in HTTP and browser transport', async () => {
+  const seen = [];
+  const policy = { blockedPaths: ['/actions', '/control', '/index.php/actions'], blockedQueryKeys: ['p', 'token'] };
+  const server = createServer((req, res) => {
+    seen.push(req.url);
+    if (req.url === '/redirect') { res.writeHead(302, { location: '/actions/delete' }); res.end(); return; }
+    res.setHeader('content-type', 'text/html');
+    res.end(`<title>Adapter fixture</title><video autoplay muted src="/large-video.mp4"></video><script>
+      Promise.all(['/actions/delete','/%61ctions/delete','/control','/index.php/actions/delete','/?p=actions/delete','/?token=preview','/redirect','/public'].map(url=>fetch(url).catch(()=>{}))).then(()=>window.done=true);
+    </script>`);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  let browser, context, api;
+  try {
+    api = await request.newContext();
+    for (const path of ['/actions/delete', '/%61ctions/delete', '/control', '/index.php/actions/delete', '/?p=actions/delete', '/?token=preview', '/redirect']) {
+      await assert.rejects(() => getEvidence(api, origin + path, { urlPolicy: policy }), /Blocked/);
+    }
+    browser = await chromium.launch();
+    context = await browser.newContext({ serviceWorkers: 'block' });
+    const blocked = [];
+    await protectContext(context, origin, blocked, 5000, policy, ['media']);
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.waitForFunction(() => window.done);
+    await page.waitForTimeout(100);
+    assert.ok(blocked.length >= 7);
+    assert.ok(seen.includes('/public'));
+    assert.ok(seen.every(path => ['/', '/redirect', '/public'].includes(path)), JSON.stringify(seen));
+  } finally {
+    await api?.dispose(); await context?.close(); await browser?.close();
     await new Promise(resolve => server.close(resolve));
   }
 });
