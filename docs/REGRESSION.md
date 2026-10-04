@@ -453,3 +453,37 @@ A strictly alt-only change omits outlined screenshots; changes that also affect
 size, rendering metadata or position retain screenshot evidence. Repeated sources
 remain unmatched rather than guessing which occurrence corresponds. Source
 changes retain their existing visual evidence. Raw captures are unchanged.
+
+## Project adapters (internal pilot interface)
+
+A project can reuse `runRegressionSession(workspace, { prepare })` without the
+WordPress CLI preparation. `prepare(run, dir)` supplies a declaration-derived
+`run.plan`, coverage and discovery evidence; the session owns browser execution,
+signals, partial reports and cleanup. Keep CMS discovery outside the runner.
+This is an internal interface for local pilots, not a versioned plugin-loading API.
+
+An adapter may supply `plan.options.urlPolicy` with `blockedPaths` (absolute path
+prefixes without trailing slashes) and `blockedQueryKeys` (exact parameter names).
+Matching is case-insensitive. These restrictions only narrow the built-in policy;
+they cannot enable writes, credentials, unsafe navigation or sockets. Validate
+with `validateURLPolicy()` and pass it to `routePath()` when assembling inventory.
+The policy follows paired planning, exhaustive coverage, reference navigation,
+HTTP redirects and same-origin browser/subresource transport. Third-party resources
+retain the built-in guard without the adapter’s site-specific exclusions. It is
+saved in the plan, raw evidence and report policy disclosure. The CLI's existing configuration is unchanged.
+
+Adapters should set accurate coverage scope and discovery warnings. Optional
+`plan.instructions` strings (`configFile`, `exhaustiveCommand`,
+`inventoryDescription`) adapt report guidance to the consumer's local command
+and inventory. Report renderers escape them as text. Existing WordPress guidance
+remains the default. The adapter must discover the required exclusions for both
+environments; a local policy cannot establish that a remote platform uses the
+same endpoint names.
+
+An adapter may additionally set `plan.options.blockedResourceTypes` to known
+Playwright resource types (for example `['media']` for a page-only pilot). The
+runner validates and reports the list; transport aborts those requests before
+fetching them, including third-party resources. Every blocked URL remains in
+capture evidence. This deliberately reduces capture scope; it is not a finding
+suppression or evidence that the omitted feature works. The default blocks no
+additional resource types.
