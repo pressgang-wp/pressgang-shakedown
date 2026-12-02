@@ -126,7 +126,9 @@ WordPress (`bin/*.php`, `php/observer.php`), invoked via `wp eval-file`.
   `00` Availability (HTTP: status, no PHP/Twig error output, a `<title>`),
   `01` Integrity (Chromium: no JS exceptions, console errors, failed requests,
   broken images), `02` Accessibility (axe-core WCAG 2.1 A/AA),
-  `03` Visual (per-platform full-page snapshots). Theme **journeys**
+  `03` Visual (per-platform full-page snapshots per viewport; the `visual`
+  policy in `lib/visual.mjs` sets viewports, masks and thresholds and is
+  disclosed like `ignore`). Theme **journeys**
   (`tests/e2e/`) run alongside as the `journeys` project.
 - **Observer** (`php/observer.php`)
   A sandbox-only mu-plugin exposing template/controller and PHP-issue headers per
@@ -237,6 +239,8 @@ PHP evidence.
   `npm run test:regression` after installing Chromium (never published)
 - `passes/00`–`03`, `passes/matrix.mjs` — the passes and their route source
 - `lib/suppress.mjs` — the `ignore` policy: matching, validation, disclosure
+- `lib/visual.mjs` — the `visual` policy: viewports, masks, thresholds and the
+  snapshot name shared by pass 03 and the Trial Report
 - `tests/unit/` — this repo's own unit tests (never published)
 - `bin/matrix.php`, `bin/matrix-supplement.php` — the derived route families
 - `php/observer.php`, `bin/seed-states.php` — the in-WordPress helpers

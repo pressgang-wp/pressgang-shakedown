@@ -73,6 +73,58 @@ Optional `shakedown.config.json` in the theme, for overrides only:
 }
 ```
 
+### 📸 Visual pass policy
+
+Pass 03 takes full-page screenshots at each configured viewport and compares them
+with committed baselines. The `visual` block sets viewports, masks and thresholds:
+
+```json
+{
+  "visual": {
+    "viewports": ["mobile", "tablet", "desktop", { "name": "wide", "width": 1536, "height": 960 }],
+    "mask": [".carousel"],
+    "maxDiffPixelRatio": 0.001,
+    "routes": {
+      "/contact/": { "mask": [".map"], "maxDiffPixelRatio": 0.01 }
+    }
+  }
+}
+```
+
+- `viewports`: preset names (`desktop` 1280×900, `tablet` 768×1024, `mobile`
+  390×844, shared with regression) or `{name, width, height}` objects that add or
+  override one, in the order given. The default is `["desktop"]`.
+- `mask`: CSS selectors painted over on every route before comparing. `<time>`
+  is always masked. Use masks for genuinely dynamic regions, not to hide a diff.
+- `maxDiffPixelRatio`: the share of pixels allowed to differ (default `0.001`).
+  Prefer a per-route override to loosening it globally.
+- `routes`: per-route `mask` (added to the global list) and `maxDiffPixelRatio`
+  (replaces the global value), keyed by exact path and query.
+
+Before capturing, each page is scrolled once so lazy images load, then returned
+to the top. Baselines are named `<kind>--<path>[--<query>]--<viewport>.png`.
+The policy is printed when the matrix is derived and listed in the Trial Report,
+like suppressions. A mistyped key is an error.
+
+### 🗺️ Mirroring server rewrites in the sandbox
+
+The sandbox is served by `wp server`, which knows nothing about your web server's
+rewrites. When a site serves files from outside WordPress (a pattern library's
+`/assets/`, say), map them, or every page renders unstyled:
+
+```json
+{
+  "sandbox": {
+    "map": { "assets": "patterns/public/assets", "patterns": "patterns" }
+  }
+}
+```
+
+Keys are URL paths in the sandbox docroot; values are paths relative to the real
+docroot (the directory above `wp/` for a site-shaped project). Each is linked
+read-only. Mapping a directory also makes it available to seeders that read files
+relative to the docroot.
+
 ### 🔇 Suppressing what isn't yours
 
 The passes are strict on purpose — zero console errors, zero PHP notices, no
@@ -174,7 +226,7 @@ Add a post type to your theme's `config/custom-post-types.php` and the next run 
 | **00 · Availability** | ~seconds (HTTP only) | Every route returns its intended status · no PHP/Twig error signatures in the body · a `<title>` is present. The 404 probe accepts a 404 *or* a redirect-away (Redirection-plugin catch-alls are fine). In a sandbox, also the **oracle** — each URL rendered via its intended template and controller, catching silent fallbacks to `index.php` — and a count of **PHP notices** raised, which a page can be doing on every request while looking perfect. |
 | **01 · Integrity** | ~seconds–minutes (real Chromium) | No JS exceptions · no console errors · no failed same-origin requests · no broken images. |
 | **02 · Accessibility** | ~seconds–minutes (axe-core) | WCAG 2.1 A/AA. `serious` and `critical` fail the route; `moderate` and `minor` are reported but don't (promote them once the top tier is clean). |
-| **03 · Visual** | ~minutes | Full-page snapshots against per-platform baselines committed in your theme. Deterministic fixtures are what make these stable — see below. |
+| **03 · Visual** | ~minutes | Full-page snapshots per configured viewport against per-platform baselines committed in your theme, with configurable masks and thresholds. Deterministic fixtures are what make these stable — see below. |
 
 Theme **journeys** in `tests/e2e/` run alongside as a separate project. A
 **Trial Report** — client-readable HTML, route × pass, with screenshots and
