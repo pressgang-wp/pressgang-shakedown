@@ -251,6 +251,7 @@ When something fails you get the exact URL, what was expected, and a Playwright 
 - **Read-only by design.** The passes only ever GET pages — safe to run against any environment you can reach. That extends to your repo: a run never writes visual baselines as a side effect. Creating or updating them takes `npx shakedown sandbox --update-snapshots`, and it's refused outside sandbox mode, because a baseline captured from a live site records that day's content rather than your theme.
 - **Testing a live shared server?** Runs are parallel; a single retry is built in to absorb load transients on one PHP-FPM.
 - **Self-signed `.test` certificates** are already handled (`ignoreHTTPSErrors`).
+- **Dev tooling is blocked.** Scripts injected by development tools and preview hosts (Herd Studio, Browsersync, Vite, LiveReload, webpack hot reload, the Netlify preview HUD, the Vercel toolbar) are blocked in every run, so their badges stay out of screenshots and their markup out of accessibility findings. They're never the site's. Each block is counted in the Trial and Regression Reports. A site's own third parties (consent banners, analytics, chat) aren't touched.
 - **True story:** on its very first run, Shakedown found a real bug — category archives returning `200` with an empty body. Zero tests written. That's the pitch. 🐛
 
 ---

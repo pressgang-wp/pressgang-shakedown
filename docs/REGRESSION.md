@@ -249,6 +249,10 @@ endpoints, known action query parameters and cross-origin frame navigations are
 blocked. Request cookies and authorization are stripped; response cookies cannot
 enter the browser jar. External GET assets may load, but cannot submit writes.
 All blocked requests are disclosed because restrictions can affect rendering.
+Requests that development tools and preview hosts inject (`lib/injections.mjs`:
+Herd Studio, Browsersync, Vite, LiveReload, webpack hot reload, the Netlify preview
+HUD, the Vercel toolbar) are blocked on both sides, in every mode, before any other
+routing. They are recorded as `<tool>: <url>` and totalled in the report.
 Self-signed TLS is accepted for `.test` candidates only; public certificate errors
 are inconclusive, not silently trusted.
 
