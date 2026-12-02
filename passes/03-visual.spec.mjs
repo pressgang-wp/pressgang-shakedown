@@ -32,7 +32,8 @@ import { normaliseVisual, snapshotName, visualPolicyFor } from '../lib/visual.mj
  * failure: either it is a new route needing a deliberate baseline, or a
  * committed one has gone missing.
  *
- * `<time>` elements are always masked: sample content created by WP core
+ * `<time>` and `<iframe>` elements are always masked: third-party embeds
+ * render live content, and sample content created by WP core
  * install carries the install date.
  */
 const matrix = loadMatrix();

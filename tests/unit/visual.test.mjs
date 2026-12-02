@@ -6,7 +6,7 @@ test('the default policy is desktop only, the strict threshold and no masks', ()
   const visual = normaliseVisual();
   assert.deepEqual(visual.viewports, [{ name: 'desktop', width: 1280, height: 900 }]);
   assert.equal(visual.maxDiffPixelRatio, DEFAULT_MAX_DIFF_PIXEL_RATIO);
-  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/'), { mask: ['time'], maxDiffPixelRatio: 0.001 });
+  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/'), { mask: ['time', 'iframe'], maxDiffPixelRatio: 0.001 });
 });
 
 test('viewports mix presets and custom sizes, in the order given', () => {
@@ -20,9 +20,9 @@ test('route policies match exact path and query, adding masks and replacing the 
     maxDiffPixelRatio: 0.002,
     routes: { '/about/': { mask: ['.map'], maxDiffPixelRatio: 0.01 }, '/?s=term': { mask: ['.count'] } },
   });
-  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/about/'), { mask: ['time', '.carousel', '.map'], maxDiffPixelRatio: 0.01 });
-  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/?s=term'), { mask: ['time', '.carousel', '.count'], maxDiffPixelRatio: 0.002 });
-  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/about/team/'), { mask: ['time', '.carousel'], maxDiffPixelRatio: 0.002 });
+  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/about/'), { mask: ['time', 'iframe', '.carousel', '.map'], maxDiffPixelRatio: 0.01 });
+  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/?s=term'), { mask: ['time', 'iframe', '.carousel', '.count'], maxDiffPixelRatio: 0.002 });
+  assert.deepEqual(visualPolicyFor(visual, 'https://site.test/about/team/'), { mask: ['time', 'iframe', '.carousel'], maxDiffPixelRatio: 0.002 });
 });
 
 test('mistyped or invalid policy fails loudly', () => {

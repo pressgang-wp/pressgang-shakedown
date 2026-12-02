@@ -95,7 +95,7 @@ with committed baselines. The `visual` block sets viewports, masks and threshold
   390×844, shared with regression) or `{name, width, height}` objects that add or
   override one, in the order given. The default is `["desktop"]`.
 - `mask`: CSS selectors painted over on every route before comparing. `<time>`
-  is always masked. Use masks for genuinely dynamic regions, not to hide a diff.
+  and `<iframe>` (third-party embeds) are always masked. Use masks for genuinely dynamic regions, not to hide a diff.
 - `maxDiffPixelRatio`: the share of pixels allowed to differ (default `0.001`).
   Prefer a per-route override to loosening it globally.
 - `routes`: per-route `mask` (added to the global list) and `maxDiffPixelRatio`
