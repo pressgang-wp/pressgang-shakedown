@@ -8,6 +8,7 @@
  *   shakedown matrix     derive and print the route matrix only
  *   shakedown test [...] run passes (extra args pass through to Playwright)
  *   shakedown ui         Playwright UI mode
+ *   shakedown clean      remove old regression runs (--keep=1, --dry-run)
  *
  * The invocation directory is the workspace: matrix, reports, and traces are
  * written there, and its tests/e2e/ (if present) runs as the journeys suite.
@@ -25,6 +26,7 @@ import { describeVisual } from '../lib/visual.mjs';
 import { describeInjections, injectionWarnings } from '../lib/injections.mjs';
 import { runRegression } from '../lib/regression.mjs';
 import { runInit } from '../lib/init.mjs';
+import { cleanRegressionRuns, formatBytes, parseCleanFlags } from '../lib/clean.mjs';
 import { bootSandbox, DEFAULT_FIXTURE_EPOCH, seedAcfStates, seedJourneySetups, seedThemeMuster } from '../lib/sandbox.mjs';
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -170,6 +172,17 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
   if (command === 'regression') {
     Object.assign(flags, parseRegressionFlags(args.slice(1)));
   }
+  if (command === 'clean') {
+    // Only touches .shakedown/regression in this workspace: no config needed.
+    const { keep, dryRun } = parseCleanFlags(args.slice(1));
+    const { removed, kept, bytes } = cleanRegressionRuns(workspace, { keep, dryRun });
+    for (const run of removed) console.log(`  ${dryRun ? 'would remove' : 'removed'} ${run.name} (${run.started ?? 'start unknown'}, ${formatBytes(run.bytes)})`);
+    for (const run of kept) console.log(`  kept ${run.name} (${run.started ?? 'start unknown'}${run.running ? ', still running' : ''})`);
+    console.log(removed.length
+      ? `⚓ ${dryRun ? 'would free' : 'freed'} ${formatBytes(bytes)} from ${removed.length} regression run(s)`
+      : '⚓ no regression runs to remove');
+    process.exit(0);
+  }
   const target = command === 'init' ? null
     : await resolveTargetWithExtensions(workspace, flags, { requireBaseUrl: command !== 'sandbox', regression: command === 'regression' });
   for (const { extension, injections } of target?.extensions?.injections ?? []) {
@@ -259,7 +272,7 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
       break;
     }
     default:
-      console.error(`Unknown command "${command}". Usage: shakedown [init|matrix|test|ui|sandbox|regression] [--target=<name>]`);
+      console.error(`Unknown command "${command}". Usage: shakedown [init|matrix|test|ui|sandbox|regression|clean] [--target=<name>]`);
       process.exitCode = 1;
   }
 } catch (err) {
