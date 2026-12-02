@@ -117,9 +117,11 @@ WordPress (`bin/*.php`, `php/observer.php`), invoked via `wp eval-file`.
 - **Seeding layers** (sandbox only, in order)
   1. **Theme baseline** — the theme's own Muster via `wp capstan seed`
      (`seedThemeMuster`), when the theme ships `muster/` seeders.
-  2. **Derived ACF state fixtures** — populated + minimal per field group
-     (`seedAcfStates` → `bin/seed-states.php`), where empty-link / missing-image
-     bugs live.
+  2. **Derived ACF state fixtures** — populated + minimal per field group and
+     per surface its location names (`seedAcfStates` → `bin/seed-states.php`,
+     surfaces from `bin/state-surfaces.php`: one per OR'd location group), where
+     empty-link / missing-image bugs live. A group with one surface keeps the
+     unqualified `state:<group>:<variant>` kind; several get `state:<group>@<surface>:<variant>`.
   3. **Per-journey scenarios** — `tests/e2e/*.setup.php` (`seedJourneySetups`),
      each arranging the fixtures its paired `*.spec.mjs` asserts on.
 - **Passes** (`passes/00`–`03`)

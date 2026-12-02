@@ -4,7 +4,9 @@
  * the sandbox isolation witness has already proven this WordPress runs on
  * throwaway SQLite before this script is invoked).
  *
- * Each ACF field group is seeded according to where it is located:
+ * Each ACF field group is seeded on every surface its location rules name — one
+ * per OR'd location group, so a group shown on the front page AND on
+ * default-template pages AND on a page template is exercised on all three:
  *   - post types, page and post templates → a dedicated PAIR of fixtures,
  *     `populated` (every generatable field filled) and `minimal` (required
  *     fields only — the sparsest publishable state, where empty-link and
@@ -82,95 +84,110 @@ $generator = new AcfValueGenerator($context->victuals(), [
 	'user' => fn (): int => 1,
 ]);
 
+require_once __DIR__ . '/state-surfaces.php';
+
 $routes = [];
 $liveAcf = new LiveAcfAdapter();
 
 foreach (AcfJson::groups($acfJsonDir) as $group) {
-	$targets = AcfJson::targets($group);
+	$surfaces = shakedown_state_surfaces($group);
 
-	if ($targets === []) {
+	if ($surfaces === []) {
 		continue; // no seedable location (taxonomy terms, user roles, …)
 	}
 
-	$target = $targets[0];
 	$fields = (array) $group['fields'];
 	$slugBase = sanitize_title($group['title'] ?? $group['key']);
 
-	// Options-page groups are global state, not a URL: seed the populated
-	// values once so chrome (header/footer) renders fully. The unseeded fresh
-	// install already exercises the empty-options state.
-	if ($target['param'] === 'options_page') {
-		$liveAcf->updateFields($generator->populated($fields), 'option', 0);
-		continue;
-	}
+	// A group with one per-instance surface keeps its historic slug and kind
+	// (`state-hero-populated`, `state:hero:populated`), so existing baselines
+	// stay valid. With several, each pair is named after its surface.
+	$instances = array_values(array_filter(
+		$surfaces,
+		fn (array $surface): bool => in_array($surface['param'], ['page_template', 'post_template', 'post_type'], true)
+	));
+	$qualify = count($instances) > 1;
 
-	// The front page is a singular surface — seed the populated state onto the
-	// one home page. Reuse the front page a theme seeder may already have set;
-	// assign one only when none exists, so we never fight a theme-authored home.
-	// The matrix's own `/` route covers it, so no dedicated route is emitted.
-	// Other page_type values (top_level, …) have no generic surface to seed.
-	if ($target['param'] === 'page_type') {
-		if ($target['value'] !== 'front_page') {
+	foreach ($surfaces as $target) {
+		// Options-page groups are global state, not a URL: seed the populated
+		// values once so chrome (header/footer) renders fully. The unseeded fresh
+		// install already exercises the empty-options state.
+		if ($target['param'] === 'options_page') {
+			$liveAcf->updateFields($generator->populated($fields), 'option', 0);
 			continue;
 		}
 
-		$frontId = (int) get_option('page_on_front');
-		if ($frontId === 0) {
-			$frontId = (new PostBuilder($context, 'page'))
-				->title('Home')
-				->slug('state-front-page')
-				->status('publish')
-				->date($fixtureDate)
-				->save()
-				->id();
-			update_option('show_on_front', 'page');
-			update_option('page_on_front', $frontId);
+		// The front page is a singular surface — seed the populated state onto the
+		// one home page. Reuse the front page a theme seeder may already have set;
+		// assign one only when none exists, so we never fight a theme-authored home.
+		// The matrix's own `/` route covers it, so no dedicated route is emitted.
+		// Other page_type values (top_level, …) have no generic surface to seed.
+		if ($target['param'] === 'page_type') {
+			if ($target['value'] !== 'front_page') {
+				continue;
+			}
+
+			$frontId = (int) get_option('page_on_front');
+			if ($frontId === 0) {
+				$frontId = (new PostBuilder($context, 'page'))
+					->title('Home')
+					->slug('state-front-page')
+					->status('publish')
+					->date($fixtureDate)
+					->save()
+					->id();
+				update_option('show_on_front', 'page');
+				update_option('page_on_front', $frontId);
+			}
+
+			$liveAcf->updateFields($generator->populated($fields), 'post', $frontId);
+			continue;
 		}
 
-		$liveAcf->updateFields($generator->populated($fields), 'post', $frontId);
-		continue;
-	}
+		// nav_menu_item groups attach to a menu's items, which exist only once a
+		// menu is built with the theme's real structure — that is the theme
+		// seeder's job. The derived path leaves them to the baseline rather than
+		// inventing a menu here.
+		if ($target['param'] === 'nav_menu_item') {
+			continue;
+		}
 
-	// nav_menu_item groups attach to a menu's items, which exist only once a
-	// menu is built with the theme's real structure — that is the theme
-	// seeder's job. The derived path leaves them to the baseline rather than
-	// inventing a menu here.
-	if ($target['param'] === 'nav_menu_item') {
-		continue;
-	}
+		$surfaceSlug = $qualify ? '-' . sanitize_title($target['value']) : '';
+		$surfaceKind = $qualify ? '@' . sanitize_title($target['value']) : '';
 
-	// Per-instance surfaces (post types, page and post templates): a dedicated
-	// populated AND minimal fixture, so the sparsest publishable state is
-	// exercised alongside the full one.
-	foreach (['populated', 'minimal'] as $variant) {
-		$values = $variant === 'populated' ? $generator->populated($fields) : $generator->minimal($fields);
+		// Per-instance surfaces (post types, page and post templates): a dedicated
+		// populated AND minimal fixture, so the sparsest publishable state is
+		// exercised alongside the full one.
+		foreach (['populated', 'minimal'] as $variant) {
+			$values = $variant === 'populated' ? $generator->populated($fields) : $generator->minimal($fields);
 
-		$builder = match ($target['param']) {
-			'page_template' => (new PostBuilder($context, 'page'))->template($target['value']),
-			'post_template' => (new PostBuilder($context, 'post'))->template($target['value']),
-			default         => new PostBuilder($context, $target['value']),
-		};
+			$builder = match ($target['param']) {
+				'page_template' => (new PostBuilder($context, 'page'))->template($target['value']),
+				'post_template' => (new PostBuilder($context, 'post'))->template($target['value']),
+				default         => new PostBuilder($context, $target['value']),
+			};
 
-		$ref = $builder
-			->title(($group['title'] ?? $group['key']) . ' — ' . $variant)
-			->slug("state-{$slugBase}-{$variant}")
-			->status('publish')
-			->date($fixtureDate)
-			->content('State fixture: ' . $slugBase . ' (' . $variant . ')')
-			->acf($values)
-			->save();
+			$ref = $builder
+				->title(($group['title'] ?? $group['key']) . ' — ' . $variant)
+				->slug("state-{$slugBase}{$surfaceSlug}-{$variant}")
+				->status('publish')
+				->date($fixtureDate)
+				->content('State fixture: ' . $slugBase . $surfaceKind . ' (' . $variant . ')')
+				->acf($values)
+				->save();
 
-		// A placeholder featured image so archive and card thumbnails render
-		// instead of the theme's empty-thumbnail fallback.
-		(new AttachmentBuilder($context, "state-thumb-{$slugBase}-{$variant}"))
-			->placeholder(1200, 800)
-			->featuredOn($ref)
-			->save();
+			// A placeholder featured image so archive and card thumbnails render
+			// instead of the theme's empty-thumbnail fallback.
+			(new AttachmentBuilder($context, "state-thumb-{$slugBase}{$surfaceSlug}-{$variant}"))
+				->placeholder(1200, 800)
+				->featuredOn($ref)
+				->save();
 
-		$url = get_permalink($ref->id());
+			$url = get_permalink($ref->id());
 
-		if ($url) {
-			$routes[] = [ 'url' => $url, 'kind' => "state:{$slugBase}:{$variant}", 'expect' => 200 ];
+			if ($url) {
+				$routes[] = [ 'url' => $url, 'kind' => "state:{$slugBase}{$surfaceKind}:{$variant}", 'expect' => 200 ];
+			}
 		}
 	}
 }
