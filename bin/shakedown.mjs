@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { resolveTarget, resolveRegressionTarget } from '../lib/target.mjs';
+import { resolveTargetWithExtensions } from '../lib/target.mjs';
 import { capstanDoctor, deriveMatrix, mergeRoutes } from '../lib/derive.mjs';
 import { activeSuppressions } from '../lib/suppress.mjs';
 import { describeVisual } from '../lib/visual.mjs';
@@ -108,7 +108,7 @@ function matrix(target) {
     for (const line of describeVisual(target.visual)) console.log(`⚓ visual: ${line}`);
   }
 
-  for (const line of describeInjections(target.injections)) console.log(`⚓ blocking ${line}`);
+  for (const line of describeInjections(target.injections)) console.log(`⚓ injections: ${line}`);
   for (const warning of injectionWarnings(target.injections)) console.warn(`⚓ ⚠ ${warning}`);
   if (target.injections?.hideSelectors.length) {
     console.log(`⚓ hiding and not testing: ${target.injections.hideSelectors.join(', ')}`);
@@ -171,9 +171,11 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
     Object.assign(flags, parseRegressionFlags(args.slice(1)));
   }
   const target = command === 'init' ? null
-    : command === 'regression' ? await resolveRegressionTarget(workspace, flags)
-    : resolveTarget(workspace, flags, { requireBaseUrl: command !== 'sandbox' });
-  for (const { extension, references } of target?.regression?.extensions ?? []) {
+    : await resolveTargetWithExtensions(workspace, flags, { requireBaseUrl: command !== 'sandbox', regression: command === 'regression' });
+  for (const { extension, injections } of target?.extensions?.injections ?? []) {
+    console.log(`⚓ extension ${extension} contributed injections: ${JSON.stringify(injections)}`);
+  }
+  for (const { extension, references } of target?.extensions?.references ?? []) {
     console.log(`⚓ extension ${extension} contributed references: ${references.join(', ') || 'none'}`);
   }
 
