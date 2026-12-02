@@ -1,5 +1,5 @@
 import { captureAccessibilityEvidence } from '../lib/accessibility-evidence.mjs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 import { browsableRoutes } from '../lib/matrix.mjs';
 import { loadMatrix } from '../lib/matrix-store.mjs';
 import { accessibilityFindings } from '../lib/health.mjs';

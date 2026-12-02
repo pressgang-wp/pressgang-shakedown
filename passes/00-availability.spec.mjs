@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 import { loadMatrix } from '../lib/matrix-store.mjs';
 import { availabilityFindings } from '../lib/health.mjs';
 

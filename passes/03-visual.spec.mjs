@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.mjs';
 import { browsableRoutes } from '../lib/matrix.mjs';
 import { loadMatrix } from '../lib/matrix-store.mjs';
 import { settlePage } from '../lib/regression-browser.mjs';
