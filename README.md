@@ -360,6 +360,27 @@ Reports live in `.shakedown/regression/run-*/index.html`, alongside JSON and pai
 screenshots. Exit 1 means candidate health failures; exit 2 means incomplete or
 inconclusive/unmatched evidence. Differences alone are advisory in this release.
 
+A reference can also be a local folder with a route map, for comparing the theme
+with its pattern library or a design prototype whose URLs differ:
+
+```json
+"references": {
+  "design": {
+    "directory": "../patterns/public",
+    "routes": { "/": "/T01.0-home/", "/about/": "/T03.0-about-page/" },
+    "maxDiffPixelRatio": 0.02
+  }
+}
+```
+
+```sh
+npx shakedown regression --against=design
+```
+
+Shakedown serves the folder itself, read-only on loopback, for the run. Team
+conventions, such as deriving that map from template names, belong in an
+`extensions` module rather than in config by hand.
+
 See [the regression contract](docs/REGRESSION.md) for policies, matching rules,
 normalization, safety boundaries and limitations.
 

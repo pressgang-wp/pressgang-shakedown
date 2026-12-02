@@ -63,6 +63,53 @@ discovery origin; rejected routes are listed, never silently remapped from an
 unrelated host. Exact pathname and query are identity; fragments are not.
 
 
+## Mapped references: designs, prototypes and renamed URLs
+
+A reference can also be an object, for when the reference's URLs differ from the
+candidate's: a static pattern library or design prototype, or an old site being
+replaced under a new URL scheme.
+
+```json
+"references": {
+  "production": "https://example.org",
+  "design": {
+    "directory": "../patterns/public",
+    "routes": {
+      "/": "/T01.0-home/",
+      "/about/standard-page/": "/T02.0-standard-page/"
+    },
+    "maxDiffPixelRatio": 0.02,
+    "ignoreSelectors": [".carousel"],
+    "accept": ["images on "]
+  }
+}
+```
+
+- Exactly one of `origin` (an HTTP(S) origin) or `directory` (a folder, relative
+  to the config file). Shakedown serves a directory itself for the run only, on
+  `127.0.0.1` with an ephemeral port: GET and HEAD only, paths contained in the
+  folder's real path (traversal and symlinks out of it are refused), `index.html`
+  for directories, and a slash redirect as static hosts do. The reference is then
+  the same commit as the candidate, needs no hosting, and carries no host-injected
+  scripts.
+- `routes` maps a candidate path to a reference path, and is the whole plan.
+  Discovery still runs, for oracle metadata and to disclose discovered routes that
+  aren't mapped (excluded with reason "not in the reference route map"). The
+  reference-navigation supplement is off. `--routes` can narrow the map but not go
+  beyond it. A pair is matched when each side ends at its own expected path.
+- `maxDiffPixelRatio` (default 0): the share of differing pixels a same-sized
+  screenshot pair may have before it counts as "appearance changed". The measured
+  ratio is recorded and reported for every same-sized pair, whatever the
+  tolerance. Pairs of different sizes are always changed and have no ratio.
+- `ignoreSelectors` and `accept` add to the global lists for this reference only,
+  so differences you expect against a design aren't accepted against production.
+
+Against a design reference, expect content differences (titles, copy, image
+sources) and different page heights wherever seeded content differs from the
+design's. The useful evidence is the side-by-side and slider views. Reference and
+candidate paths both appear in the report and Markdown summary.
+
+
 ## Choose the testing level and viewports
 
 Start with application health, then expand the scope when you are ready:
@@ -453,6 +500,48 @@ A strictly alt-only change omits outlined screenshots; changes that also affect
 size, rendering metadata or position retain screenshot evidence. Repeated sources
 remain unmatched rather than guessing which occurrence corresponds. Source
 changes retain their existing visual evidence. Raw captures are unchanged.
+
+## Extensions
+
+Conventions that belong to a team or project rather than to Shakedown (how one
+agency names its pattern library templates, say) live in extensions.
+`shakedown.config.json` lists them under `extensions`, as paths relative to the
+config file or package names resolved from the project:
+
+```json
+"extensions": ["./shakedown/patterns.mjs"]
+```
+
+An extension is an ES module whose default export declares a name, the extension
+API version and its hooks:
+
+```js
+export default {
+  name: 'patterns',
+  apiVersion: 1,
+  // Contribute named references, in the same shape as regression.references.
+  // Directories must be absolute.
+  async references({ configDir, workspace, sitePath, baseUrl, config }) {
+    return { design: { directory: '/abs/path/patterns/public', routes: { '/': '/home/' } } };
+  },
+};
+```
+
+- Extensions load for `regression` runs only. API version 1 has one hook,
+  `references`.
+- An unknown API version, an unknown key or a malformed result fails the run.
+- A contributed reference with the same name as a configured one is an error, so
+  configuration never silently loses to code. Two extensions contributing the same
+  name is an error too.
+- Which extension contributed which references is printed and saved in the plan
+  (`plan.options.extensions`).
+- `extensions`, not `plugins`: `sandbox.plugins` already names WordPress plugins.
+
+Later hooks this leaves room for: `discover` (non-WordPress route discovery, which
+would let a project adapter become an extension rather than importing internals),
+`transport` (credentials for protected staging) and `beforeCapture` (consent
+dismissal and the like).
+
 
 ## Project adapters (internal pilot interface)
 

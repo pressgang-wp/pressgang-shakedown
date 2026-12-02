@@ -236,6 +236,10 @@ PHP evidence.
   not invoke local discovery. The session awaits preparation, derives scope from
   the plan, persists it and discloses its policies. Reference navigation is runtime
   evidence; focused route selection must still follow that supplement.
+- `lib/static-reference.mjs` — read-only loopback server for directory
+  references; `regressionOptions` owns mapped-reference validation
+- `lib/extensions.mjs` — the versioned extension API (`extensions` in config);
+  keep it fail-closed and keep team conventions out of core
 - `lib/health.mjs` — checks shared by passes 00–02 and regression (keep parity)
 - `tests/integration/` — adversarial local-browser transport checks; run with
   `npm run test:regression` after installing Chromium (never published)
