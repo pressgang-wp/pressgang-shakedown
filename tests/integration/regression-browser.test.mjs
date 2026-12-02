@@ -62,7 +62,8 @@ test('a transport failure after route fulfilment cannot crash the runner by abor
   const context = {
     once(event, callback) { closeTransport = callback; },
     async routeWebSocket() {},
-    async route(pattern, callback) { handleRoute = callback; },
+    // The transport guard is the '**/*' route; injection blocking registers its own.
+    async route(pattern, callback) { if (pattern === '**/*') handleRoute = callback; },
   };
   const blocked = [];
   try {
