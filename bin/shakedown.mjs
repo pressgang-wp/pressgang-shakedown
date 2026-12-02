@@ -202,7 +202,7 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
         // Convention-first baseline: run the theme's own Muster seeders so its
         // real menus, terms and pages are present. Falls through silently when
         // the theme ships none — the derived ACF states below still cover it.
-        if (seedThemeMuster(sandbox, { seed })) {
+        if (seedThemeMuster(sandbox, { seed, epoch })) {
           console.log('⚓ seeded theme baseline via `wp capstan seed`');
         }
 

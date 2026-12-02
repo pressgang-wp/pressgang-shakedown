@@ -171,9 +171,11 @@ theme's `tests/e2e/` journeys all resolve against it.
   on the retry). `--update-snapshots` is the only way to write, and the CLI
   rejects it outside sandbox mode — an attached run cannot touch the theme's
   baselines, which would otherwise capture that day's live content.
-- If a theme's `SiteMuster` has no pinned `defaultEpoch()` (falls back to "now"),
-  fixture dates drift and visual baselines will fail daily — pin an epoch (in the
-  Muster or `sandbox.epoch`) when relying on the visual pass.
+- The seed and epoch reach **every** seeding layer: `seedThemeMuster` passes
+  `--seed` and `--epoch` to `wp capstan seed`, so a theme `SiteMuster` without a
+  pinned `defaultEpoch()` still dates its content from the sandbox epoch rather
+  than "now". The epoch overrides the theme's own `defaultEpoch()` in the sandbox;
+  set `sandbox.epoch` to match it.
 - **Everything under a baseline is pinned, not floating.** The SQLite drop-in
   (`SQLITE_PLUGIN_VERSION` + `SQLITE_PLUGIN_SHA256` in `lib/sandbox.mjs`, archive
   verified on download) and WordPress core (`wp-version` in the CI workflow) are

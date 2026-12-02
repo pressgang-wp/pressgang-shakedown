@@ -120,7 +120,10 @@ Authored journeys (form submissions, checkout flows) live in your theme's `tests
 
 Sandbox fixture randomness and time are separate deterministic inputs. `seed`
 controls generated values; `epoch` fixes relative dates used by Muster,
-including ACF date fields and the fixture posts themselves. It must be a
+including ACF date fields and the fixture posts themselves. Both are passed to
+the theme's own seeders (`wp capstan seed --seed --epoch`) as well as the ACF
+state fixtures, so the whole sandbox shares one clock; an unset `epoch` uses
+Shakedown's default rather than the machine clock. It must be a
 timezone-qualified ISO 8601 datetime.
 
 **Introspection:** when [Capstan](https://github.com/pressgang-wp/pressgang-capstan) is installed (`wp package install pressgang-wp/pressgang-capstan`), the matrix comes from `wp capstan matrix --resolve` — including each route's expected template and controller. Without it, a bundled fallback derives the same routes minus the oracle data.
