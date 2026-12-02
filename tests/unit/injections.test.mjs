@@ -34,7 +34,7 @@ test('blocks are counted per tool and the policy is describable', () => {
   assert.deepEqual(countInjections(['Herd Studio: https://a.test/herd-studio/loader.js', 'Herd Studio: https://a.test/herd-studio/app.js', 'GET https://a.test/x', 'Vercel toolbar: https://vercel.live/x']), { 'Herd Studio': 2, 'Vercel toolbar': 1 });
   assert.deepEqual(countInjections(['GET https://a.test/x', 'WebSocket wss://a.test/', 'transport https://a.test/y: timeout', 'OneTrust (consent): https://cdn.cookielaw.org/x.js']), { 'OneTrust (consent)': 1 });
   assert.equal(describeInjections().length, 1);
-  assert.match(describeInjections()[0], /^tooling: Herd Studio \(\/herd-studio\/\), /);
+  assert.match(describeInjections()[0], /^blocking development tooling: Herd Studio \(\/herd-studio\/\), /);
   assert.equal(TOOLING_INJECTIONS.length, 7);
 });
 
@@ -63,7 +63,7 @@ test('presets block their vendors only when chosen, and hide their markup', asyn
   assert.ok(policy.hideSelectors.includes('#own-banner'));
   assert.ok(policy.hideSelectors.includes('#onetrust-consent-sdk'));
   assert.ok(policy.hideSelectors.includes('#cmplz-cookiebanner-container'));
-  assert.deepEqual(describeInjections(policy).map(line => line.split(':')[0]), ['tooling', 'consent preset, cookie consent managers', 'analytics preset, analytics and tag managers', 'blockRequests']);
+  assert.deepEqual(describeInjections(policy).map(line => line.split(':')[0]), ['blocking development tooling', 'blocking consent preset, cookie consent managers', 'blocking analytics preset, analytics and tag managers', 'blocking requests matching']);
   assert.deepEqual(injectionWarnings(policy), []);
   assert.match(injectionWarnings(normaliseInjections({ presets: ['overlays'] }))[0], /rewrite the page/);
   assert.throws(() => normaliseInjections({ presets: ['cookies'] }), /presets must name presets from: consent, analytics, chat, overlays/);
