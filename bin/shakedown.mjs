@@ -109,6 +109,9 @@ function matrix(target) {
   }
 
   console.log(`⚓ blocking tooling injections: ${describeInjections().join(', ')}`);
+  if (target.injections?.hideSelectors.length) {
+    console.log(`⚓ hiding and not testing: ${target.injections.hideSelectors.join(', ')}`);
+  }
 
   return m;
 }
