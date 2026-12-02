@@ -167,7 +167,8 @@ Each invocation creates `.shakedown/regression/run-<unique>/` containing `plan.j
 `run.json`, `index.html`, runtime PNGs and the original discovery matrix. Zip that
 folder to share the report. It never reads or writes `tests/__screenshots__`, nor
 replaces the ordinary Trial Report or matrix. Captures are run artifacts, not
-committed baselines; the tool does not automatically delete old evidence.
+committed baselines; runs never delete old evidence themselves. Remove old run
+folders with `npx shakedown clean` (keeps the newest; `--keep=N`, `--dry-run`).
 
 Before browser evidence is collected, each page is scrolled in viewport-sized
 steps and returned to the top so native and script-driven lazy images can load.

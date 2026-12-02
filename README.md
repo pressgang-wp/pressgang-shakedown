@@ -27,6 +27,7 @@ npx shakedown init            # create project configuration interactively
 npx shakedown matrix          # 🗺️ just enumerate and print the routes
 npx shakedown test            # 🧪 run passes against the existing matrix
 npx shakedown ui              # Playwright's watch/UI mode
+npx shakedown clean           # 🧹 remove old regression runs, keeping the newest (--keep=N, --dry-run)
 npx playwright show-report    # browse the last run
 ```
 
