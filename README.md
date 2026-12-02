@@ -125,6 +125,23 @@ docroot (the directory above `wp/` for a site-shaped project). Each is linked
 read-only. Mapping a directory also makes it available to seeders that read files
 relative to the docroot.
 
+### 🙈 Hiding what the project won't test
+
+Some markup is the site's own but isn't what a run is for, such as a consent banner
+rendered by a WordPress plugin. Name it in `injections.hideSelectors`:
+
+```json
+"injections": { "hideSelectors": ["#cmplz-cookiebanner-container"] }
+```
+
+Matching elements are hidden (`display: none`) on every page from before the
+page's scripts run, as a dismissed banner would look. They're excluded from
+accessibility checks, and in regression they're left out of the comparison on
+both sides. Nothing is clicked or accepted. The CLI, Trial Report and Regression
+Report list what was hidden, so a clean run says what it didn't look at.
+Development-tool injections (Herd, Browsersync and the rest) are blocked
+anyway; they don't need listing here.
+
 ### 🔇 Suppressing what isn't yours
 
 The passes are strict on purpose — zero console errors, zero PHP notices, no

@@ -241,6 +241,7 @@ PHP evidence.
 - `lib/injections.mjs`, `passes/fixtures.mjs` — the built-in block list for
   development-tool and preview-host injections, applied in every browser mode.
   Keep it to things that are never the site's; site third parties are a project choice
+  (`injections.hideSelectors`: hidden, excluded from axe and comparison, disclosed)
 - `lib/extensions.mjs` — the versioned extension API (`extensions` in config);
   keep it fail-closed and keep team conventions out of core
 - `lib/health.mjs` — checks shared by passes 00–02 and regression (keep parity)

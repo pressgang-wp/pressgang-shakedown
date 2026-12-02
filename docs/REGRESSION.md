@@ -253,6 +253,9 @@ Requests that development tools and preview hosts inject (`lib/injections.mjs`:
 Herd Studio, Browsersync, Vite, LiveReload, webpack hot reload, the Netlify preview
 HUD, the Vercel toolbar) are blocked on both sides, in every mode, before any other
 routing. They are recorded as `<tool>: <url>` and totalled in the report.
+Elements named in `injections.hideSelectors` are hidden on both sides from before
+page scripts run, excluded from axe, and added to `ignoreSelectors` so they are
+left out of comparison. The report lists them as hidden and not tested.
 Self-signed TLS is accepted for `.test` candidates only; public certificate errors
 are inconclusive, not silently trusted.
 
