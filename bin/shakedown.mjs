@@ -22,6 +22,7 @@ import { resolveTarget, resolveRegressionTarget } from '../lib/target.mjs';
 import { capstanDoctor, deriveMatrix, mergeRoutes } from '../lib/derive.mjs';
 import { activeSuppressions } from '../lib/suppress.mjs';
 import { describeVisual } from '../lib/visual.mjs';
+import { describeInjections } from '../lib/injections.mjs';
 import { runRegression } from '../lib/regression.mjs';
 import { runInit } from '../lib/init.mjs';
 import { bootSandbox, DEFAULT_FIXTURE_EPOCH, seedAcfStates, seedJourneySetups, seedThemeMuster } from '../lib/sandbox.mjs';
@@ -106,6 +107,8 @@ function matrix(target) {
   if (target.visual) {
     for (const line of describeVisual(target.visual)) console.log(`⚓ visual: ${line}`);
   }
+
+  console.log(`⚓ blocking tooling injections: ${describeInjections().join(', ')}`);
 
   return m;
 }
