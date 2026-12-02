@@ -35,3 +35,13 @@ test('blocks are counted per tool and the policy is describable', () => {
   assert.equal(describeInjections().length, TOOLING_INJECTIONS.length);
   assert.match(describeInjections()[0], /^Herd Studio \(\/herd-studio\/\)$/);
 });
+
+test('hideSelectors are validated and become one rule per selector', async () => {
+  const { normaliseInjections, hidingStylesheet } = await import('../../lib/injections.mjs');
+  assert.deepEqual(normaliseInjections(), { hideSelectors: [] });
+  assert.deepEqual(normaliseInjections({ hideSelectors: ['#cmplz-cookiebanner-container', '.cky-consent-container'] }).hideSelectors, ['#cmplz-cookiebanner-container', '.cky-consent-container']);
+  assert.throws(() => normaliseInjections({ hide: ['#x'] }), /Unknown injections key/);
+  assert.throws(() => normaliseInjections({ hideSelectors: '#x' }), /array of CSS selectors/);
+  assert.throws(() => normaliseInjections({ hideSelectors: ['#x { color: red }'] }), /array of CSS selectors/);
+  assert.equal(hidingStylesheet(['#a', '.b']), '#a { display: none !important; }\n.b { display: none !important; }');
+});

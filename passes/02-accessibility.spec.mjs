@@ -8,7 +8,7 @@ const matrix = loadMatrix();
 for (const route of browsableRoutes(matrix)) {
   test(`02 ${route.kind} ${route.url}`, async ({ page }, testInfo) => {
     await page.goto(route.url, { waitUntil: 'load' });
-    const findings = await accessibilityFindings(page, matrix.ignore);
+    const findings = await accessibilityFindings(page, matrix.ignore, { exclude: matrix.injections?.hideSelectors ?? [] });
     const evidence = await captureAccessibilityEvidence(page, findings, testInfo.outputPath('accessibility.png'));
     if (evidence.screenshot) await testInfo.attach('accessibility-screenshot', { path: testInfo.outputPath('accessibility.png'), contentType: 'image/png' });
     await testInfo.attach('accessibility-evidence', { body: JSON.stringify(evidence), contentType: 'application/json' });

@@ -47,6 +47,7 @@ test('nearest single-target config resolves paths relative to itself and retains
       name: 'auto', sitePath: join(configDir, 'wp'), baseUrl: 'https://site.test',
       samplesPerType: 2, searchTerm: 'test', sandbox: { seed: 7 }, ignore: normaliseIgnore(config.ignore),
       visual: normaliseVisual(),
+      injections: { hideSelectors: [] },
     });
   });
 });
