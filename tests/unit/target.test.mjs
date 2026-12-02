@@ -7,6 +7,7 @@ import { loadProjectConfig } from '../../lib/config.mjs';
 import { resolveWordPressTarget } from '../../lib/wordpress-target.mjs';
 import { resolveTarget } from '../../lib/target.mjs';
 import { normaliseIgnore } from '../../lib/suppress.mjs';
+import { normaliseVisual } from '../../lib/visual.mjs';
 
 function fixture(run) {
   const root = mkdtempSync(join(tmpdir(), 'shakedown-target-'));
@@ -45,6 +46,7 @@ test('nearest single-target config resolves paths relative to itself and retains
     assert.deepEqual(resolveTarget(cwd, { target: 'ignored-for-single-target' }), {
       name: 'auto', sitePath: join(configDir, 'wp'), baseUrl: 'https://site.test',
       samplesPerType: 2, searchTerm: 'test', sandbox: { seed: 7 }, ignore: normaliseIgnore(config.ignore),
+      visual: normaliseVisual(),
     });
   });
 });

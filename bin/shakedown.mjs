@@ -21,6 +21,7 @@ import { existsSync } from 'node:fs';
 import { resolveTarget } from '../lib/target.mjs';
 import { capstanDoctor, deriveMatrix, mergeRoutes } from '../lib/derive.mjs';
 import { activeSuppressions } from '../lib/suppress.mjs';
+import { describeVisual } from '../lib/visual.mjs';
 import { runRegression } from '../lib/regression.mjs';
 import { runInit } from '../lib/init.mjs';
 import { bootSandbox, DEFAULT_FIXTURE_EPOCH, seedAcfStates, seedJourneySetups, seedThemeMuster } from '../lib/sandbox.mjs';
@@ -100,6 +101,10 @@ function matrix(target) {
 
   for (const { key, patterns } of activeSuppressions(target.ignore)) {
     console.log(`⚓ suppressing ${patterns.length} ${key} pattern(s): ${patterns.join(', ')}`);
+  }
+
+  if (target.visual) {
+    for (const line of describeVisual(target.visual)) console.log(`⚓ visual: ${line}`);
   }
 
   return m;
