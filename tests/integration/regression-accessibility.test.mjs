@@ -30,6 +30,15 @@ test('axe retains element reasons and contrast, with aligned screenshot location
     assert.match((await locateAccessibilityNode(page, ['button'])).unavailable, /multiple/);
     const suppressed = await accessibilityFindings(page, { a11yRules: ['color-contrast'] });
     assert.ok(!suppressed.some(f => f.id === 'color-contrast'));
+    // a11yElements sets aside one rule on matching elements only.
+    const scoped = await accessibilityFindings(page, { a11yElements: ['color-contrast on #contrast', 'button-name on '] });
+    const scopedContrast = scoped.find(f => f.id === 'color-contrast');
+    assert.ok(!scopedContrast?.nodes.some(n => n.target.includes('#contrast')));
+    assert.ok(scopedContrast.ignoredNodes.some(target => target.includes('#contrast')));
+    assert.match(scopedContrast.message, /ignored by ignore\.a11yElements/);
+    const buttons = scoped.find(f => f.id === 'button-name');
+    assert.deepEqual([buttons.nodes.length, buttons.blocking, buttons.suppressed], [0, false, true]);
+    assert.match(renderAccessibilityEvidence({ url: 'https://x.test/', findings: [buttons] }), /ignored by configuration/);
     const html = '<style>' + accessibilityStyles + '</style>' + renderAccessibilityEvidence(evidence);
     assert.match(html, /Outlined element in the captured page/);
     assert.match(html, /&lt;button/);

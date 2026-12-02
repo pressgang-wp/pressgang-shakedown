@@ -74,6 +74,7 @@ test('every documented ignore key is a real category', () => {
     assert.equal(typeof IGNORE_KEYS[key], 'string');
   }
   assert.ok(Object.keys(IGNORE_KEYS).includes('errorSignatures'));
+  assert.ok(Object.keys(IGNORE_KEYS).includes('a11yElements'));
 });
 
 test('activeSuppressions() reports only non-empty categories, for disclosure', () => {
