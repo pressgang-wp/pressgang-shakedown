@@ -178,7 +178,8 @@ noise and switching a whole pass off:
     "requests":      ["/wp-json/"],
     "phpIssues":     ["wp-content/plugins/advanced-custom-fields-pro/"],
     "errorSignatures": ["on https://mysite.test/alerts/"],
-    "a11yRules":     ["color-contrast"]
+    "a11yRules":     ["color-contrast"],
+    "a11yElements":  ["aria-hidden-focus on .carousel__item"]
   }
 }
 ```
@@ -187,6 +188,15 @@ Patterns are plain **substrings**, case-sensitive — not regex, not globs. Past
 the text out of a failure message and it's the pattern that silences it.
 `a11yRules` is the exception: exact axe rule IDs, handed to axe's own
 `disableRules()`.
+
+`a11yElements` is the narrow alternative to `a11yRules`, for a known fault in a
+component you don't control, such as a carousel library that hides slides from
+screen readers but leaves their links tabbable. Each element an axe rule flags
+is matched as `<rule id> on <selector>`, so `"aria-hidden-focus on
+.carousel__item"` sets aside that one rule on those elements and keeps it
+everywhere else. Ignored elements are still listed in the Trial and Regression
+Reports, and a finding whose elements are all ignored stops failing but stays
+visible as ignored.
 
 `phpIssues` matches the whole signature — `<message> in <path>:<line>`, path
 relative to the WordPress root — so a pattern can name an **origin**
