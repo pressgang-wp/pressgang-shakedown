@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { resolveTarget } from '../lib/target.mjs';
+import { resolveTarget, resolveRegressionTarget } from '../lib/target.mjs';
 import { capstanDoctor, deriveMatrix, mergeRoutes } from '../lib/derive.mjs';
 import { activeSuppressions } from '../lib/suppress.mjs';
 import { describeVisual } from '../lib/visual.mjs';
@@ -163,7 +163,12 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
   if (command === 'regression') {
     Object.assign(flags, parseRegressionFlags(args.slice(1)));
   }
-  const target = command === 'init' ? null : resolveTarget(workspace, flags, { requireBaseUrl: command !== 'sandbox', regression: command === 'regression' });
+  const target = command === 'init' ? null
+    : command === 'regression' ? await resolveRegressionTarget(workspace, flags)
+    : resolveTarget(workspace, flags, { requireBaseUrl: command !== 'sandbox' });
+  for (const { extension, references } of target?.regression?.extensions ?? []) {
+    console.log(`⚓ extension ${extension} contributed references: ${references.join(', ') || 'none'}`);
+  }
 
   switch (command) {
     case 'init':
