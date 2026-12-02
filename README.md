@@ -149,6 +149,9 @@ them out, choose presets and add anything they don't cover:
 - **`blockRequests`**: URL substrings to block, matched like `ignore` patterns.
 - **`hideSelectors`**: markup to hide.
 
+A team can ship defaults for every project in an extension's `injections` hook
+(see [extensions](docs/REGRESSION.md#extensions)). They add to a project's policy.
+
 Matching elements are hidden (`display: none`) on every page from before the
 page's scripts run, as a dismissed banner would look. They're excluded from
 accessibility checks, and in regression they're left out of the comparison on

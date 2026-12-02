@@ -536,8 +536,18 @@ export default {
 };
 ```
 
-- Extensions load for `regression` runs only. API version 1 has one hook,
-  `references`.
+- API version 1 has two optional hooks. `references` runs for `regression`
+  only. `injections` runs for every command and returns team defaults for the
+  `injections` policy (`presets`, `blockRequests`, `hideSelectors`):
+
+  ```js
+  injections: ({ config }) => ({ presets: ['consent'], hideSelectors: ['#team-banner'] }),
+  ```
+
+  Defaults add to the project's own policy and can't narrow it. Each one is
+  validated like config, so an error names the extension. The CLI prints what
+  each extension contributed, and the policy description says which extensions
+  added to it.
 - An unknown API version, an unknown key or a malformed result fails the run.
 - A contributed reference with the same name as a configured one is an error, so
   configuration never silently loses to code. Two extensions contributing the same
@@ -547,9 +557,9 @@ export default {
 - `extensions`, not `plugins`: `sandbox.plugins` already names WordPress plugins.
 
 Later hooks this leaves room for: `discover` (non-WordPress route discovery, which
-would let a project adapter become an extension rather than importing internals),
-`transport` (credentials for protected staging) and `beforeCapture` (consent
-dismissal and the like).
+would let a project adapter become an extension rather than importing internals)
+and `transport` (credentials for protected staging). Consent banners are covered
+by `injections` rather than by dismissing them.
 
 
 ## Project adapters (internal pilot interface)
