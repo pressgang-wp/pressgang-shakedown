@@ -97,6 +97,11 @@ replaced under a new URL scheme.
   aren't mapped (excluded with reason "not in the reference route map"). The
   reference-navigation supplement is off. `--routes` can narrow the map but not go
   beyond it. A pair is matched when each side ends at its own expected path.
+  A value can also be `{ "path": "/T00-404-error/", "expect": 404 }`, to compare
+  the theme's not-found page with its design: map an unknown URL such as
+  `/shakedown-404-probe` to it. The candidate must then answer 404 (or redirect
+  away), as the availability pass's 404 probe does, and both sides are still
+  captured and compared.
 - `maxDiffPixelRatio` (default 0): the share of differing pixels a same-sized
   screenshot pair may have before it counts as "appearance changed". The measured
   ratio is recorded and reported for every same-sized pair, whatever the

@@ -65,6 +65,27 @@ test('a route map is the plan: mapped pairs keep oracle metadata, unmapped route
   assert.deepEqual(plan.excluded.map(r => [r.url, r.reason]), [['https://site.test/news/', 'not in the reference route map']]);
 });
 
+test('a mapped pair can expect a 404, for a designed not-found page', () => {
+  const options = regressionOptions(raw({ design: { origin: 'http://127.0.0.1:9', routes: { '/shakedown-404-probe': { path: '/T00-404-error/', expect: 404 }, '/about/': { path: '/T02-standard/' } } } }), DISCOVERY);
+  const plan = pairedPlan({ routes: [{ url: 'https://site.test/about/', kind: 'page', expect: 200, template: 'page.php' }] }, options, 'capstan');
+  assert.deepEqual(plan.routes.map(r => [r.path, r.referenceUrl, r.kind, r.expect]), [
+    ['/shakedown-404-probe', 'http://127.0.0.1:9/T00-404-error/', 'mapped', 404],
+    ['/about/', 'http://127.0.0.1:9/T02-standard/', 'page', 200],
+  ]);
+  assert.equal(plan.routes[1].template, 'page.php');
+  const route = plan.routes[0];
+  assert.equal(classifyRoute(route, { status: 200, finalPath: '/T00-404-error/' }, { status: 404, finalPath: '/shakedown-404-probe' }), 'matched');
+});
+
+test('a route map target object needs a safe path and an expect of 200 or 404', () => {
+  for (const bad of [{ '/x/': { path: '//evil.test/' } }, { '/x/': {} }]) {
+    assert.throws(() => referenceDefinition({ directory: 'x', routes: bad }, 'design'), /exact, safe local paths/);
+  }
+  assert.throws(() => referenceDefinition({ directory: 'x', routes: { '/x/': { path: '/a/', expect: 500 } } }, 'design'), /200 or 404/);
+  assert.throws(() => referenceDefinition({ directory: 'x', routes: { '/x/': { path: '/a/', status: 404 } } }, 'design'), /Unknown|unknown|key/);
+  assert.throws(() => referenceDefinition({ directory: 'x', routes: { '/x/': ['/a/'] } }, 'design'), /reference path or/);
+});
+
 test('--routes can narrow a route map but not go beyond it', () => {
   const plan = pairedPlan({ routes: [] }, { ...mappedOptions(), routes: ['/about/'] }, 'capstan');
   focusRoutes(plan, { inventory: [] });
