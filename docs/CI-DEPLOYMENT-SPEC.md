@@ -5,6 +5,13 @@ integration in addition to the existing reusable sandbox workflow. Configuration
 output names and approval mechanisms below are proposed contracts, not commands
 or settings users can use today.
 
+Shipped since, in a slimmer form sized for brochure sites with one developer and
+one client reviewer: every run writes `.shakedown/summary.json` and
+`.shakedown/summary.md`, and `failOn` chooses which categories (health,
+accessibility, visual) fail a run, with exit codes 0/1/2 (see the README's
+"The run summary and `failOn`"). The `ci-summary.json` contract, gate evaluator
+and review approvals below remain proposals.
+
 ## Purpose
 
 Help a developer decide whether a PR or deployed release needs intervention.

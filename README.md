@@ -337,6 +337,45 @@ The Playwright HTML report, the Trial Report and the route matrix upload as
 artifacts on every run. Suits theme-shaped repos; site-shaped repos work too once
 their theme path is passed as `theme`. 🧪
 
+### 📋 The run summary and `failOn`
+
+Every run, the passes and regression alike, ends by writing two files for the
+latest run, always at the same path so a pipeline can find them:
+
+- `.shakedown/summary.md`: a few plain lines to paste into a merge request,
+  a pipeline log or a message to a client.
+- `.shakedown/summary.json`: the same for scripts. It holds the result, the
+  state, the pages checked, the finding counts per category, and the report path.
+
+```text
+## Shakedown regression: ✗ Failed
+
+6 pages checked.
+
+- ✓ no pages with errors
+- ✗ 1 page with serious accessibility issues
+- ⚠ 2 pages that look different (to review; does not fail the run)
+```
+
+Findings fall into three categories: `health` (pages that don't load, PHP and
+console errors, failed requests, failed journeys), `accessibility` (serious or
+critical axe findings) and `visual` (pages that look different from their
+baseline or reference). `failOn` in `shakedown.config.json` names the ones that
+fail the run:
+
+```json
+{ "failOn": ["health", "accessibility"] }
+```
+
+The other categories are still counted and reported, as things to review. Without
+`failOn`, each command fails on what it always has: the passes on all three,
+regression on `health` and `accessibility`.
+
+The exit code follows the summary: 0 passed, 1 failed on a `failOn` category,
+2 incomplete. A run that stopped early, checked nothing, or left routes it couldn't
+compare is incomplete, and incomplete never counts as a pass. Each run deletes the
+previous summary first, so a run that dies early can't leave an old pass behind.
+
 ## ⚓ The PressGang fleet
 
 Shakedown is part of the [PressGang](https://pressgang.dev) ecosystem and is designed to compose with its shipmates:
