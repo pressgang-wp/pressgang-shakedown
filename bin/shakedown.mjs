@@ -18,7 +18,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolveTargetWithExtensions } from '../lib/target.mjs';
 import { capstanDoctor, deriveMatrix, mergeRoutes } from '../lib/derive.mjs';
 import { activeSuppressions } from '../lib/suppress.mjs';
@@ -27,6 +27,7 @@ import { describeInjections, injectionWarnings } from '../lib/injections.mjs';
 import { runRegression } from '../lib/regression.mjs';
 import { runInit } from '../lib/init.mjs';
 import { cleanRegressionRuns, formatBytes, parseCleanFlags } from '../lib/clean.mjs';
+import { clearSummary, exitCodeFor } from '../lib/summary.mjs';
 import { bootSandbox, DEFAULT_FIXTURE_EPOCH, seedAcfStates, seedJourneySetups, seedThemeMuster } from '../lib/sandbox.mjs';
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -120,23 +121,29 @@ function matrix(target) {
 }
 
 /** Run Playwright with the packaged config against the workspace. */
-function test(extraArgs = []) {
+function test(extraArgs = [], failOn) {
   // Resolve Playwright's CLI from this package's own dependency tree —
   // consumers installing via file:/github: symlinks have no `playwright`
   // binary on their PATH or in their local node_modules/.bin.
   const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
 
+  clearSummary(workspace);
   const result = spawnSync(
     process.execPath,
     [playwrightCli, 'test', `--config=${join(pkgRoot, 'playwright.config.mjs')}`, ...extraArgs],
     {
       cwd: workspace,
       stdio: 'inherit',
-      env: { ...process.env, SHAKEDOWN_WORKSPACE: workspace },
+      env: { ...process.env, SHAKEDOWN_WORKSPACE: workspace, ...(failOn ? { SHAKEDOWN_FAIL_ON: JSON.stringify(failOn) } : {}) },
     }
   );
 
-  process.exitCode = result.status ?? 1;
+  // The summary decides the exit code, so `failOn` applies. Without one (the
+  // reporter never ran) Playwright's failure stands, and its success doesn't:
+  // a run with no summary is incomplete.
+  let summary = null;
+  try { summary = JSON.parse(readFileSync(join(workspace, '.shakedown', 'summary.json'), 'utf8')); } catch { /* no summary */ }
+  process.exitCode = summary ? exitCodeFor(summary) : (result.status || 2);
 }
 
 try {
@@ -207,15 +214,15 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
       }
       break;
     case 'test':
-      test(args.slice(1));
+      test(args.slice(1), target.failOn);
       break;
     case 'ui':
-      test(['--ui']);
+      test(['--ui'], target.failOn);
       break;
     case 'all':
       preflight(target.sitePath);
       matrix(target);
-      test(args.slice(1));
+      test(args.slice(1), target.failOn);
       break;
     case 'sandbox': {
       // Throwaway WP: your code, symlinked read-only; its own SQLite DB and
@@ -264,7 +271,7 @@ Skipped checks are disclosed in the report; a clean limited run is not a full pa
         // Give journeys (tests/e2e/) a base URL to navigate against.
         process.env.SHAKEDOWN_BASE_URL = sandbox.baseUrl;
 
-        test(args.slice(1));
+        test(args.slice(1), target.failOn);
       } finally {
         sandbox.stop();
         console.log('⚓ sandbox destroyed');
